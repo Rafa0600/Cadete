@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1e293b">
-<title>Cadete · Envíos Flex</title>
+<title>Cadete · Centro de Envío Más Que Blanco</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -49,7 +49,7 @@
 </style>
 </head>
 <body>
-<header><h1 id="tit">🏍 Cadete<small id="sub">Envíos Flex</small></h1><button class="ib" id="rf" hidden>↻</button><button class="ib" id="sal" hidden>Salir</button></header>
+<header><h1 id="tit">🏍 Cadete<small id="sub">Centro de Envío Más Que Blanco</small></h1><button class="ib" id="rf" hidden>↻</button><button class="ib" id="sal" hidden>Salir</button></header>
 <main id="m"></main>
 <script>
 const API = 'https://mikra-historial.rafaelassir.workers.dev/api/cadete/';
@@ -73,7 +73,7 @@ async function api(r) {
 }
 function login(msg) {
   $('#rf').hidden = $('#sal').hidden = true;
-  $('#m').innerHTML = '<div class="login"><div style="font-size:50px">🏍</div><h2 style="margin:6px 0">Entrar</h2><div class="mut">Usuario y clave que te pasó el centro de envío.</div>' +
+  $('#m').innerHTML = '<div class="login"><div style="font-size:50px">🏍</div><h2 style="margin:6px 0">Entrar</h2><div class="mut">Usuario y clave que te pasó el Centro de Envío Más Que Blanco.</div>' +
     (msg ? '<div style="color:var(--mal);font-weight:700;margin-top:10px">' + esc(msg) + '</div>' : '') +
     '<input id="lu" placeholder="Usuario" autocapitalize="none" autocomplete="username"><input id="lc" placeholder="Clave" autocapitalize="characters" autocomplete="current-password"><button class="big" id="lok">Entrar</button></div>';
   $('#lok').onclick = async () => {
@@ -98,7 +98,7 @@ function zonasBox(zonas, clic) {
 function pintar() {
   if (!D) return login();
   $('#rf').hidden = $('#sal').hidden = false;
-  $('#tit').innerHTML = '🏍 ' + esc(D.nombre) + '<small>Envíos Flex · actualizado ' + hora(D.ahora) + '</small>';
+  $('#tit').innerHTML = '🏍 ' + esc(D.nombre) + '<small>Más Que Blanco · actualizado ' + hora(D.ahora) + '</small>';
   let h = '<div class="box saldo"><div class="mut">' + (D.saldo > 0 ? 'Te deben' : D.saldo < 0 ? 'Cobraste de más' : 'Estás al día') + '</div>' +
     '<b style="color:' + (D.saldo >= 0 ? 'var(--ok)' : 'var(--mal)') + '">' + plata(Math.abs(D.saldo)) + '</b>' +
     '<div class="tar">' + ['caba', 'c1', 'c2', 'c3'].map(z => '<div style="background:' + ZN[z][1] + ';color:' + ZN[z][2] + '"><b>' + plata(D.tarifas[z]) + '</b><span>' + ZN[z][0] + '</span></div>').join('') + '</div>' +
