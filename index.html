@@ -129,8 +129,8 @@ function pintar() {
       (x.tipo === 'desc' ? '🔻 <b>Paquetes de CABA que diste</b> · ' + diaLindo(x.dia) + '<div class="cz">' + x.n + ' recibidos × ' + plata(x.precio) + (x.decl !== x.n ? ' (dijiste ' + x.decl + ')' : '') + '</div>'
         : x.tipo === 'extra' ? '➕ <b>Paquetes de CABA repartidos</b> · ' + diaLindo(x.dia) + '<div class="cz">' + x.n + ' × ' + plata(x.costo) + '</div>'
         : x.tipo === 'dia' ? '📦 <b>' + diaLindo(x.dia) + '</b> · ' + x.n + ' paq.' + ZORD.filter(z => x.zonas[z]).map(z => '<div class="cz">' + ZN[z][0] + ' ' + x.zonas[z].n + ' × ' + plata(x.zonas[z].monto / x.zonas[z].n) + ' = ' + plata(x.zonas[z].monto) + '</div>').join('')
-        : '💵 <b>Te pagaron</b> · ' + new Date(x.t).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }) + (x.n ? '<div class="cz">' + x.n + ' paquetes</div>' : '')) +
-      '</div><div style="text-align:right;flex:0 0 auto"><b style="color:' + (x.tipo === 'dia' || x.tipo === 'extra' ? 'var(--ok)' : 'var(--mal)') + '">' + (x.tipo === 'dia' || x.tipo === 'extra' ? '+' : '−') + plata(x.monto) + '</b><div class="cz">saldo <b>' + saldoTxt(x.saldo) + '</b></div></div></div>').join('')
+        : '💵 <b>' + (x.monto < 0 ? 'Le pagaste al centro' : 'Te pagaron') + (x.parcial ? ' una parte' : '') + '</b> · ' + new Date(x.t).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }) + (x.n ? '<div class="cz">' + x.n + ' paquetes</div>' : '')) +
+      '</div><div style="text-align:right;flex:0 0 auto"><b style="color:' + (x.tipo === 'dia' || x.tipo === 'extra' || x.monto < 0 ? 'var(--ok)' : 'var(--mal)') + '">' + (x.tipo === 'dia' || x.tipo === 'extra' || x.monto < 0 ? '+' : '−') + plata(Math.abs(x.monto)) + '</b><div class="cz">saldo <b>' + saldoTxt(x.saldo) + '</b></div></div></div>').join('')
       : '<div class="vacio">Sin movimientos.</div>') + '</div><div class="mut" style="text-align:center">+ lo que sumaste cada día · − lo que te pagaron' + (D.precioEnt ? ' y los paquetes de CABA que diste' : '') + '</div>';
   }
   $('#m').innerHTML = h;
