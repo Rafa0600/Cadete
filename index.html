@@ -46,6 +46,11 @@
   .login input{display:block;width:100%;padding:14px;border:2px solid #cbd5e1;border-radius:12px;font:600 16px system-ui;margin-top:10px}
   .big{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:800 16px system-ui;cursor:pointer;margin-top:10px;background:var(--az);color:#fff}
   .vacio{padding:18px;text-align:center;color:#94a3b8}
+  .ent{border:2px solid #86efac;background:#f0fdf4}
+  .ent .fila{display:flex;gap:8px;margin-top:8px}
+  .ent input{flex:1;min-width:0;padding:12px;border:2px solid #cbd5e1;border-radius:12px;font:800 22px system-ui;text-align:center}
+  .ent button{border:0;border-radius:12px;background:var(--ok);color:#fff;font:800 16px system-ui;padding:0 18px;cursor:pointer}
+  .eh{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #dcfce7;font-size:14px} .eh:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -65,8 +70,8 @@ const saldoTxt = (n) => n > 0 ? plata(n) : n < 0 ? '−' + plata(-n) : '$0';
 let SES = JSON.parse(localStorage.getItem('cad-ses') || 'null'), D = JSON.parse(localStorage.getItem('cad-datos') || 'null');
 let vista = 'dias', iDia = 0, zSel = null;
 
-async function api(r) {
-  const res = await fetch(API + r, { headers: { 'X-Usuario': SES.u, 'X-Clave': SES.c } });
+async function api(r, body) {
+  const res = await fetch(API + r, body ? { method: 'POST', headers: { 'X-Usuario': SES.u, 'X-Clave': SES.c, 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { 'X-Usuario': SES.u, 'X-Clave': SES.c } });
   const j = await res.json().catch(() => ({ ok: false, error: 'red' }));
   if (!j.ok) { const e = new Error(j.error || 'error'); e.codigo = j.error; throw e; }
   return j;
@@ -99,10 +104,11 @@ function pintar() {
   if (!D) return login();
   $('#rf').hidden = $('#sal').hidden = false;
   $('#tit').innerHTML = '🏍 ' + esc(D.nombre) + '<small>Más Que Blanco · actualizado ' + hora(D.ahora) + '</small>';
-  let h = '<div class="box saldo"><div class="mut">' + (D.saldo > 0 ? 'Te deben' : D.saldo < 0 ? 'Cobraste de más' : 'Estás al día') + '</div>' +
+  let h = '<div class="box saldo"><div class="mut">' + (D.saldo > 0 ? 'Te deben' : D.saldo < 0 ? 'Le debés al centro' : 'Estás al día') + '</div>' +
     '<b style="color:' + (D.saldo >= 0 ? 'var(--ok)' : 'var(--mal)') + '">' + plata(Math.abs(D.saldo)) + '</b>' +
     '<div class="tar">' + ['caba', 'c1', 'c2', 'c3'].map(z => '<div style="background:' + ZN[z][1] + ';color:' + ZN[z][2] + '"><b>' + plata(D.tarifas[z]) + '</b><span>' + ZN[z][0] + '</span></div>').join('') + '</div>' +
     '<div class="mut" style="margin-top:6px">Lo que cobrás por paquete según la zona</div></div>' +
+    entHtml() +
     '<div class="tabs"><button data-v="dias"' + (vista === 'dias' ? ' class="sel"' : '') + '>📦 Paquetes por día</button><button data-v="cta"' + (vista === 'cta' ? ' class="sel"' : '') + '>📒 Cuenta</button></div>';
   if (vista === 'dias') {
     const L = D.dias;
@@ -120,15 +126,37 @@ function pintar() {
   } else {
     const M = D.movs.slice().reverse();
     h += '<div class="box">' + (M.length ? M.map(x => '<div class="mov"><div style="flex:1;min-width:0">' +
-      (x.tipo === 'dia' ? '📦 <b>' + diaLindo(x.dia) + '</b> · ' + x.n + ' paq.' + ZORD.filter(z => x.zonas[z]).map(z => '<div class="cz">' + ZN[z][0] + ' ' + x.zonas[z].n + ' × ' + plata(x.zonas[z].monto / x.zonas[z].n) + ' = ' + plata(x.zonas[z].monto) + '</div>').join('')
+      (x.tipo === 'desc' ? '🔻 <b>Paquetes de CABA que diste</b> · ' + diaLindo(x.dia) + '<div class="cz">' + x.n + ' recibidos × ' + plata(x.precio) + (x.decl !== x.n ? ' (dijiste ' + x.decl + ')' : '') + '</div>'
+        : x.tipo === 'extra' ? '➕ <b>Paquetes de CABA repartidos</b> · ' + diaLindo(x.dia) + '<div class="cz">' + x.n + ' × ' + plata(x.costo) + '</div>'
+        : x.tipo === 'dia' ? '📦 <b>' + diaLindo(x.dia) + '</b> · ' + x.n + ' paq.' + ZORD.filter(z => x.zonas[z]).map(z => '<div class="cz">' + ZN[z][0] + ' ' + x.zonas[z].n + ' × ' + plata(x.zonas[z].monto / x.zonas[z].n) + ' = ' + plata(x.zonas[z].monto) + '</div>').join('')
         : '💵 <b>Te pagaron</b> · ' + new Date(x.t).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }) + (x.n ? '<div class="cz">' + x.n + ' paquetes</div>' : '')) +
-      '</div><div style="text-align:right;flex:0 0 auto"><b style="color:' + (x.tipo === 'dia' ? 'var(--ok)' : 'var(--mal)') + '">' + (x.tipo === 'dia' ? '+' : '−') + plata(x.monto) + '</b><div class="cz">saldo <b>' + saldoTxt(x.saldo) + '</b></div></div></div>').join('')
-      : '<div class="vacio">Sin movimientos.</div>') + '</div><div class="mut" style="text-align:center">+ lo que sumaste cada día · − lo que te pagaron</div>';
+      '</div><div style="text-align:right;flex:0 0 auto"><b style="color:' + (x.tipo === 'dia' || x.tipo === 'extra' ? 'var(--ok)' : 'var(--mal)') + '">' + (x.tipo === 'dia' || x.tipo === 'extra' ? '+' : '−') + plata(x.monto) + '</b><div class="cz">saldo <b>' + saldoTxt(x.saldo) + '</b></div></div></div>').join('')
+      : '<div class="vacio">Sin movimientos.</div>') + '</div><div class="mut" style="text-align:center">+ lo que sumaste cada día · − lo que te pagaron' + (D.precioEnt ? ' y los paquetes de CABA que diste' : '') + '</div>';
   }
   $('#m').innerHTML = h;
   document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vista = b.dataset.v; pintar(); });
+  if ($('#entOk')) $('#entOk').onclick = entregar;
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { iDia += +b.dataset.d; zSel = null; pintar(); });
   document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { zSel = zSel === b.dataset.z ? null : b.dataset.z; pintar(); });
+}
+// 📦 paquetes de CABA que le das al centro: los anotás vos, el centro confirma cuántos recibió (después no se cambia)
+function entHtml() {
+  if (!D.precioEnt) return '';
+  const L = D.entregas || [], f = (t) => new Date(t).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' }) + ' ' + hora(t);
+  return '<div class="box ent"><b style="font-size:17px">📦 Paquetes de CABA que le diste al centro</b>' +
+    '<div class="mut">Anotá cuántos dejaste. El centro confirma cuántos recibió y se descuentan a ' + plata(D.precioEnt) + ' c/u de tu cuenta.</div>' +
+    '<div class="fila"><input id="entN" type="number" inputmode="numeric" min="1" max="500" placeholder="¿Cuántos?"><button id="entOk">Enviar</button></div>' +
+    (L.length ? '<div style="margin-top:10px">' + L.slice(0, 15).map(e => '<div class="eh"><div>' + f(e.t) + '<div class="mut">Dijiste <b>' + e.decl + '</b></div></div><div style="text-align:right">' +
+      (e.conf == null ? '<b style="color:#b45309">⏳ Falta confirmar</b>' : '<b style="color:' + (e.conf === e.decl ? 'var(--ok)' : 'var(--mal)') + '">✓ Recibieron ' + e.conf + '</b><div class="mut">−' + plata(e.conf * e.precio) + ' · ' + f(e.tconf) + '</div>') +
+      '</div></div>').join('') + '</div>' : '') + '</div>';
+}
+async function entregar() {
+  const n = Math.round(+$('#entN').value || 0);
+  if (!(n > 0)) { $('#entN').focus(); return; }
+  if (!confirm('¿Le diste ' + n + ' paquete' + (n === 1 ? '' : 's') + ' de CABA al centro?\n\nQueda anotado y no se puede borrar.')) return;
+  $('#entOk').disabled = true;
+  try { await api('entregar', { n }); await refrescar(); }
+  catch (e) { alert('No se pudo enviar. Probá de nuevo.'); $('#entOk').disabled = false; }
 }
 $('#rf').onclick = refrescar;
 $('#sal').onclick = () => { if (!confirm('¿Salir?')) return; localStorage.removeItem('cad-ses'); localStorage.removeItem('cad-datos'); SES = D = null; login(); };
